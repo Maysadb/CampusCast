@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusPulse | Corridor Display</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="display-body">
+  <header class="display-header">
+    <div class="brand">
+      <div class="display-logo">
+        <!-- Replace with: <img src="logo.png" alt="School Logo" /> -->
+        SCHOOL LOGO
+      </div>
+      <div>
+        <h2 id="screenTitleDisplay" style="font-size: 1.3rem;">Unpaired Display</h2>
+        <span id="screenFloorDisplay" style="font-size: 0.9rem; opacity: 0.8;">Waiting for pairing from Admin Console</span>
+      </div>
+    </div>
+    <div class="display-clock" id="liveClock">00:00:00</div>
+  </header>
+
+  <main class="display-main" id="displayStage"></main>
+
+  <script type="module">
+    import { db } from "./firebase-config.js";
+    import {
+      doc, setDoc, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const stage = document.getElementById("displayStage");
+    let screenInfo = null;
+    let countdownInterval = null;
+
+    setInterval(() => {
+      const now = new Date();
+      document.getElementById("liveClock").textContent = now.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }, 1000);
+
+    let screenId = localStorage.getItem("school_screen_id");
+    let pairingCode = localStorage.getItem("school_pairing_code");
+
+    if (!screenId) {
+      screenId = "scr_" + Math.random().toString(36).substring(2, 10);
+      pairingCode = Math.floor(100000 + Math.random() * 900000).toString();
+      localStorage.setItem("school_screen_id", screenId);
+      localStorage.setItem("school_pairing_code", pairingCode);
+    }
+
+    const screenRef = doc(db, "screens", screenId);
+
+    async function registerAndHeartbeat() {
+      await setDoc(screenRef, {
+        pairingCode,
+        lastSeen: Date.now()
+      }, { merge: true });
+    }
+    registerAndHeartbeat();
+    setInterval(registerAndHeartbeat, 15000);
+
+    onSnapshot(screenRef, (snap) => {
+      if (!snap.exists()) return;
+      screenInfo = snap.data();
+
+      if (!screenInfo.isPaired) {
+        renderPairingScreen();
+      } else {
+        document.getElementById("screenTitleDisplay").textContent = screenInfo.name;
+        document.getElementById("screenFloorDisplay").textContent = screenInfo.floor;
+        listenToBroadcasts();
+      }
+    });
+
+    function renderPairingScreen() {
+      stage.innerHTML = `
+        <div class="pairing-box">
+          <h2 style="font-size: 1.8rem;">Display Ready to Pair</h2>
+          <p style="opacity: 0.85; margin-top: 8px;">Enter this pairing code in the Admin Console:</p>
+          <div class="pairing-code">${pairingCode}</div>
+          <p style="font-size: 0.9rem; opacity: 0.7;">Device ID: ${screenId}</p>
+        </div>
+      `;
+    }
+
+    function renderIdleScreen() {
+      clearInterval(countdownInterval);
+      stage.innerHTML = `
+        <div>
+          <h1 style="font-size: 3.4rem; margin-bottom: 16px;">Welcome to Campus</h1>
+          <p style="font-size: 1.4rem; opacity: 0.85;">Real-Time School Announcements & Events</p>
+        </div>
+      `;
+    }
+
+    function getEmbedUrl(url) {
+      if (!url) return "";
+      const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([^&?]+)/);
+      if (ytMatch && ytMatch[1]) {
+        return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1&loop=1&playlist=${ytMatch[1]}`;
+      }
+      return url;
+    }
+
+    let broadcastListenerStarted = false;
+    function listenToBroadcasts() {
+      if (broadcastListenerStarted) return;
+      broadcastListenerStarted = true;
+
+      onSnapshot(doc(db, "system", "activeBroadcast"), (snap) => {
+        if (!snap.exists() || !snap.data().isActive || !screenInfo?.isPaired) {
+          renderIdleScreen();
+          return;
+        }
+
+        const b = snap.data();
+        const isTargeted =
+          b.targetType === "all" ||
+          (b.targetType === "floor" && b.targetValue === screenInfo.floor) ||
+          (b.targetType === "screen" && b.targetValue === screenId);
+
+        if (!isTargeted) {
+          renderIdleScreen();
+          return;
+        }
+
+        clearInterval(countdownInterval);
+
+        if (b.contentType === "announcement") {
+          stage.innerHTML = `
+            <div class="broadcast-card ${b.themeColor || 'theme-info'}">
+              <h2>${b.title}</h2>
+              <p>${b.message}</p>
+            </div>
+          `;
+        } else if (b.contentType === "video") {
+          const embed = getEmbedUrl(b.mediaUrl);
+          const isYoutube = embed.includes("youtube.com/embed");
+          stage.innerHTML = `
+            <div style="width: 100%;">
+              <h2 style="margin-bottom: 16px; font-size: 2rem;">${b.title}</h2>
+              <div class="video-wrapper" style="margin: 0 auto;">
+                ${isYoutube
+                  ? `<iframe src="${embed}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`
+                  : `<video src="${embed}" autoplay muted loop controls></video>`
+                }
+              </div>
+            </div>
+          `;
+        } else if (b.contentType === "countdown") {
+          stage.innerHTML = `
+            <div class="broadcast-card theme-info">
+              <h2>${b.title}</h2>
+              <div id="timerDisplay" style="font-size: 6rem; font-weight: 800; margin: 20px 0;">00:00</div>
+              <p>Time Remaining</p>
+            </div>
+          `;
+          countdownInterval = setInterval(() => {
+            const diff = Math.max(0, b.endTime - Date.now());
+            const mins = Math.floor(diff / 60000);
+            const secs = Math.floor((diff % 60000) / 1000);
+            const timerEl = document.getElementById("timerDisplay");
+            if (timerEl) {
+              timerEl.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+            }
+            if (diff <= 0) clearInterval(countdownInterval);
+          }, 1000);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
