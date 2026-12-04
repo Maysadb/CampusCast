@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusPulse | Admin Console</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="school-logo-box">
+        <!-- Replace with: <img src="logo.png" alt="School Logo" /> -->
+        SCHOOL LOGO
+      </div>
+      <div class="brand-text">
+        <h1>CampusPulse Admin Console</h1>
+        <span>School IT & Operations Broadcast Control</span>
+      </div>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <a href="display.html" target="_blank" class="btn btn-outline">+ Open Display View</a>
+      <button id="stopBroadcastBtn" class="btn btn-danger">Stop Active Broadcast</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid-2">
+      <!-- Left Column: Live Broadcast & Audit Log -->
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>Live Broadcast Controller</span>
+            <span id="activeStatusBadge" class="badge badge-offline">Idle Mode</span>
+          </div>
+
+          <form id="broadcastForm">
+            <div class="row-2">
+              <div class="form-group">
+                <label>Target Scope</label>
+                <select id="targetType">
+                  <option value="all">All School Screens</option>
+                  <option value="floor">Specific Floor / Zone</option>
+                  <option value="screen">Single Screen</option>
+                </select>
+              </div>
+
+              <div class="form-group" id="targetValueGroup" style="display: none;">
+                <label id="targetValueLabel">Select Floor</label>
+                <select id="targetValue"></select>
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div class="form-group">
+                <label>Content Type</label>
+                <select id="contentType">
+                  <option value="announcement">Announcement / Paging</option>
+                  <option value="video">Event Video (YouTube / MP4)</option>
+                  <option value="countdown">Live Countdown Timer</option>
+                </select>
+              </div>
+
+              <div class="form-group" id="themeGroup">
+                <label>Priority Theme</label>
+                <select id="themeColor">
+                  <option value="theme-info">Standard (Blue)</option>
+                  <option value="theme-warning">Important (Amber)</option>
+                  <option value="theme-urgent">Urgent (Red)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Title / Event Heading</label>
+              <input type="text" id="titleInput" placeholder="e.g., Annual Science Fair - Main Stage" required />
+            </div>
+
+            <div class="form-group" id="messageGroup">
+              <label>Announcement / Paging Message</label>
+              <textarea id="messageInput" rows="3" placeholder="Enter the message to display across targeted screens..."></textarea>
+            </div>
+
+            <div class="form-group" id="mediaGroup" style="display: none;">
+              <label>Video URL (YouTube link or direct MP4 URL)</label>
+              <input type="url" id="mediaUrlInput" placeholder="https://www.youtube.com/watch?v=..." />
+            </div>
+
+            <div class="form-group" id="countdownGroup" style="display: none;">
+              <label>Countdown Duration (Minutes)</label>
+              <input type="number" id="minutesInput" value="15" min="1" max="180" />
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Broadcast Now</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Recent Broadcast Log</span></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Type</th>
+                <th>Target</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Right Column: Screen Pairing & Status -->
+      <div>
+        <div class="card">
+          <div class="card-title"><span>Pair New Display</span></div>
+          <form id="pairScreenForm">
+            <div class="form-group">
+              <label>6-Digit Pairing Code (Shown on Display)</label>
+              <input type="text" id="pairingCodeInput" maxlength="6" placeholder="e.g., 482910" required />
+            </div>
+            <div class="form-group">
+              <label>Display Name & Location</label>
+              <input type="text" id="screenNameInput" placeholder="e.g., 2nd Floor Corridor - Girls Wing" required />
+            </div>
+            <div class="form-group">
+              <label>Floor / Zone</label>
+              <select id="floorInput">
+                <option value="Ground Floor - Reception">Ground Floor - Reception</option>
+                <option value="First Floor">First Floor</option>
+                <option value="Second Floor">Second Floor</option>
+                <option value="Third Floor">Third Floor</option>
+                <option value="Courtyard & Auditorium">Courtyard & Auditorium</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Pair Screen</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Paired Screens</span>
+            <span id="screensCount" class="badge badge-online">0 Screens</span>
+          </div>
+          <div id="screensList"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { db } from "./firebase-config.js";
+    import {
+      collection, doc, setDoc, getDocs, query, where, updateDoc,
+      onSnapshot, addDoc, orderBy, limit, deleteDoc
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const screensListEl = document.getElementById("screensList");
+    const screensCountEl = document.getElementById("screensCount");
+    const targetTypeEl = document.getElementById("targetType");
+    const targetValueGroup = document.getElementById("targetValueGroup");
+    const targetValueEl = document.getElementById("targetValue");
+    const targetValueLabel = document.getElementById("targetValueLabel");
+    const contentTypeEl = document.getElementById("contentType");
+    let connectedScreens = [];
+
+    contentTypeEl.addEventListener("change", () => {
+      const val = contentTypeEl.value;
+      document.getElementById("messageGroup").style.display = val === "announcement" ? "block" : "none";
+      document.getElementById("themeGroup").style.display = val === "announcement" ? "block" : "none";
+      document.getElementById("mediaGroup").style.display = val === "video" ? "block" : "none";
+      document.getElementById("countdownGroup").style.display = val === "countdown" ? "block" : "none";
+    });
+
+    targetTypeEl.addEventListener("change", updateTargetOptions);
+    function updateTargetOptions() {
+      const type = targetTypeEl.value;
+      if (type === "all") {
+        targetValueGroup.style.display = "none";
+        return;
+      }
+      targetValueGroup.style.display = "block";
+      targetValueEl.innerHTML = "";
+      if (type === "floor") {
+        targetValueLabel.textContent = "Select Floor / Zone";
+        const floors = [
+          "Ground Floor - Reception",
+          "First Floor",
+          "Second Floor",
+          "Third Floor",
+          "Courtyard & Auditorium"
+        ];
+        floors.forEach(f => {
+          targetValueEl.innerHTML += `<option value="${f}">${f}</option>`;
+        });
+      } else if (type === "screen") {
+        targetValueLabel.textContent = "Select Screen";
+        connectedScreens.forEach(s => {
+          targetValueEl.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+        });
+      }
+    }
+
+    document.getElementById("pairScreenForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const code = document.getElementById("pairingCodeInput").value.trim();
+      const name = document.getElementById("screenNameInput").value.trim();
+      const floor = document.getElementById("floorInput").value;
+
+      const q = query(collection(db, "screens"), where("pairingCode", "==", code));
+      const snap = await getDocs(q);
+
+      if (snap.empty) {
+        alert("No unpaired display found with this code. Make sure display.html is open.");
+        return;
+      }
+
+      const screenDoc = snap.docs[0];
+      await updateDoc(doc(db, "screens", screenDoc.id), {
+        name,
+        floor,
+        isPaired: true
+      });
+
+      e.target.reset();
+      alert("Screen paired successfully.");
+    });
+
+    onSnapshot(collection(db, "screens"), (snapshot) => {
+      connectedScreens = [];
+      screensListEl.innerHTML = "";
+      const now = Date.now();
+
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        if (!data.isPaired) return;
+        connectedScreens.push({ id: docSnap.id, ...data });
+
+        const isOnline = data.lastSeen && (now - data.lastSeen < 45000);
+        const div = document.createElement("div");
+        div.className = "screen-item";
+        div.innerHTML = `
+          <div>
+            <strong>${data.name}</strong>
+            <div style="font-size: 0.82rem; color: var(--muted);">${data.floor}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="badge ${isOnline ? 'badge-online' : 'badge-offline'}">
+              ${isOnline ? 'Online' : 'Offline'}
+            </span>
+            <button class="btn btn-outline" style="padding:4px 10px; font-size:0.8rem;" onclick="removeScreen('${docSnap.id}')">Unpair</button>
+          </div>
+        `;
+        screensListEl.appendChild(div);
+      });
+
+      screensCountEl.textContent = `${connectedScreens.length} Screens`;
+      if (targetTypeEl.value === "screen") updateTargetOptions();
+    });
+
+    window.removeScreen = async (id) => {
+      if (confirm("Unpair this display?")) {
+        await deleteDoc(doc(db, "screens", id));
+      }
+    };
+
+    document.getElementById("broadcastForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const targetType = targetTypeEl.value;
+      const targetValue = targetType === "all" ? "All Screens" : targetValueEl.value;
+      const contentType = contentTypeEl.value;
+      const title = document.getElementById("titleInput").value.trim();
+      const message = document.getElementById("messageInput").value.trim();
+      const mediaUrl = document.getElementById("mediaUrlInput").value.trim();
+      const themeColor = document.getElementById("themeColor").value;
+      const minutes = parseInt(document.getElementById("minutesInput").value || "15", 10);
+
+      const broadcastData = {
+        isActive: true,
+        targetType,
+        targetValue,
+        contentType,
+        title,
+        message,
+        mediaUrl,
+        themeColor,
+        endTime: contentType === "countdown" ? Date.now() + minutes * 60000 : null,
+        updatedAt: Date.now()
+      };
+
+      await setDoc(doc(db, "system", "activeBroadcast"), broadcastData);
+      await addDoc(collection(db, "broadcastLogs"), {
+        title,
+        contentType,
+        targetValue,
+        createdAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      });
+    });
+
+    document.getElementById("stopBroadcastBtn").addEventListener("click", async () => {
+      await setDoc(doc(db, "system", "activeBroadcast"), { isActive: false, updatedAt: Date.now() });
+    });
+
+    onSnapshot(doc(db, "system", "activeBroadcast"), (docSnap) => {
+      const badge = document.getElementById("activeStatusBadge");
+      if (docSnap.exists() && docSnap.data().isActive) {
+        badge.className = "badge badge-online";
+        badge.textContent = "Broadcasting Live";
+      } else {
+        badge.className = "badge badge-offline";
+        badge.textContent = "Idle Mode";
+      }
+    });
+
+    const logsQuery = query(collection(db, "broadcastLogs"), orderBy("createdAt", "desc"), limit(5));
+    onSnapshot(logsQuery, (snap) => {
+      const tbody = document.getElementById("logsTableBody");
+      tbody.innerHTML = "";
+      snap.forEach(d => {
+        const log = d.data();
+        tbody.innerHTML += `
+          <tr>
+            <td><strong>${log.title}</strong></td>
+            <td>${log.contentType}</td>
+            <td>${log.targetValue}</td>
+            <td>${log.createdAt}</td>
+          </tr>
+        `;
+      });
+    });
+  </script>
+</body>
+</html>
