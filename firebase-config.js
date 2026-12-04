@@ -3,12 +3,13 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyDNYqGdr2l5S6htPMVHXGEXJGdRGgSAxQw",
+  authDomain: "campuspulse-a5b6c.firebaseapp.com",
+  projectId: "campuspulse-a5b6c",
+  storageBucket: "campuspulse-a5b6c.firebasestorage.app",
+  messagingSenderId: "950833630808",
+  appId: "1:950833630808:web:a8bf185159a1161e97842d",
+  measurementId: "G-V89GJZ1ZE7"
 };
 
 const app = initializeApp(firebaseConfig);
