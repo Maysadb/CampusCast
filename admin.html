@@ -250,7 +250,7 @@
       display: block;
       font-size: 0.85rem;
       font-weight: 500;
-      color: var(--text-muted);
+      color: #f1f5f9 !important;
       margin-bottom: 8px;
     }
 
@@ -277,6 +277,28 @@
       outline: none;
       border-color: var(--accent);
       box-shadow: 0 0 0 3px rgba(156, 15, 46, 0.22);
+    }
+
+    /* وضوح الخط داخل القوائم المنسدلة (Select & Options) */
+    select,
+    select option {
+      background-color: #0b1120 !important;
+      color: #f8fafc !important;
+    }
+
+    select option:checked,
+    select option:hover {
+      background-color: #9C0F2E !important;
+      color: #ffffff !important;
+    }
+
+    /* وضوح النصوص داخل العناصر المربوطة بـ Firebase */
+    #screensList,
+    #screensList strong,
+    #logsTableBody,
+    #logsTableBody td,
+    #logsTableBody strong {
+      color: #f8fafc !important;
     }
 
     /* Badges */
@@ -394,8 +416,8 @@
     <header class="topbar">
       <div class="brand">
         <div class="school-logo-box">
-        <img src="logo.png" alt="School Logo" />
-      
+          <!-- Replace with: <img src="M 2.PNG" alt="School Logo" /> -->
+          SCHOOL<br>LOGO
         </div>
         <div class="brand-text">
           <h1>CampusCast</h1>
@@ -414,8 +436,8 @@
       <div class="login-card">
         <div class="login-header">
           <div class="school-logo-box" style="margin: 0 auto; width: 64px; height: 64px;">
-             <img src="logo.png" alt="School Logo" /> 
-         
+            <!-- Replace with: <img src="logo.png" alt="School Logo" /> -->
+            LOGO
           </div>
           <h2>Admin Sign In</h2>
           <p>Sign in to manage paired displays and live broadcasts</p>
@@ -452,8 +474,8 @@
     <header class="topbar">
       <div class="brand">
         <div class="school-logo-box">
-      <img src="logo.png" alt="School Logo" /> 
-       
+          <!-- Replace with: <img src="logo.png" alt="School Logo" /> -->
+          SCHOOL<br>LOGO
         </div>
         <div class="brand-text">
           <h1>CampusCast Admin Console</h1>
