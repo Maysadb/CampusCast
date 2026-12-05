@@ -6,50 +6,385 @@
   <title>CampusPulse | Admin Login & Console</title>
   <link rel="stylesheet" href="style.css" />
   <style>
-    .login-wrapper {
-      min-height: calc(100vh - 82px);
+    :root {
+      --bg-dark: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #263348;
+      --input-bg: #0b1120;
+      --border: rgba(255, 255, 255, 0.08);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #9C0F2E;
+      --accent-hover: #b81438;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image: radial-gradient(circle at top right, rgba(156, 15, 46, 0.15), transparent 45%),
+                        radial-gradient(circle at bottom left, rgba(30, 41, 59, 0.8), transparent 50%);
+      color: var(--text-main);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+
+    #loginSection,
+    #adminDashboard {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 40px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .school-logo-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), #6b081e);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 15px rgba(156, 15, 46, 0.35);
+      overflow: hidden;
+      color: #fff;
+    }
+
+    .school-logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .brand-text h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text-main);
+    }
+
+    .brand-text span {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #7a0b24);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(156, 15, 46, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, var(--accent-hover), var(--accent));
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--border);
+      color: var(--text-main);
+    }
+
+    .btn-outline:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #f87171;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+    }
+
+    .btn-block {
+      width: 100%;
+      padding: 13px;
+      font-size: 0.95rem;
+    }
+
+    /* Login Screen */
+    .login-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
     }
 
     .login-card {
       width: 100%;
-      max-width: 420px;
+      max-width: 430px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 36px 28px;
-      box-shadow: var(--shadow);
+      border-radius: 16px;
+      padding: 38px 32px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
     }
 
     .login-header {
       text-align: center;
-      margin-bottom: 24px;
+      margin-bottom: 28px;
     }
 
     .login-header h2 {
-      color: var(--primary);
-      font-size: 1.5rem;
-      margin-top: 12px;
+      color: var(--text-main);
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-top: 16px;
       margin-bottom: 6px;
     }
 
     .login-header p {
-      color: var(--muted);
+      color: var(--text-muted);
       font-size: 0.9rem;
     }
 
     .login-error {
-      background: #fee2e2;
-      color: #991b1b;
-      padding: 10px 14px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      padding: 11px 14px;
       border-radius: 10px;
       font-size: 0.86rem;
-      font-weight: 600;
-      margin-bottom: 14px;
+      font-weight: 500;
+      margin-bottom: 18px;
       display: none;
+    }
+
+    /* Dashboard Layout & Cards */
+    .container {
+      flex: 1;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 32px 24px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px;
+      margin-bottom: 24px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    .card-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text-main);
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Form Controls */
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="url"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      color: var(--text-main);
+      font-size: 0.92rem;
+      font-family: inherit;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(156, 15, 46, 0.22);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .badge-online {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      color: #34d399;
+    }
+
+    .badge-offline {
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #94a3b8;
+    }
+
+    /* Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-main);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Paired Screen Items */
+    .screen-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 12px;
+      gap: 12px;
+    }
+
+    .screen-item:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 40px;
+      background: rgba(15, 23, 42, 0.9);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: auto;
+    }
+
+    .footer strong {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    @media (max-width: 960px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .topbar {
+        padding: 16px 20px;
+      }
+      .row-2 {
+        grid-template-columns: 1fr;
+      }
+      .footer {
+        flex-direction: column;
+        text-align: center;
+        padding: 20px;
+      }
     }
   </style>
 </head>
@@ -60,14 +395,19 @@
       <div class="brand">
         <div class="school-logo-box">
           <!-- Replace with: <img src="M 2.PNG" alt="School Logo" /> -->
-          SCHOOL LOGO
+          SCHOOL<br>LOGO
         </div>
         <div class="brand-text">
           <h1>CampusPulse</h1>
           <span>Admin Authentication</span>
         </div>
       </div>
-      <a href="index.html" class="btn btn-outline">Back to Home</a>
+      <a href="index.html" class="btn btn-outline">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        Back to Home
+      </a>
     </header>
 
     <div class="login-wrapper">
@@ -100,6 +440,11 @@
         </form>
       </div>
     </div>
+
+    <footer class="footer">
+      <div>&copy; 2026 <strong>CampusPulse</strong> — School Digital Signage &amp; Broadcast System</div>
+      <div>Designed &amp; Developed by <strong>Eng. Maysa Dbsawi</strong></div>
+    </footer>
   </div>
 
   <!-- Protected Admin Console -->
@@ -107,12 +452,12 @@
     <header class="topbar">
       <div class="brand">
         <div class="school-logo-box">
-          <!-- Replace with: <img src="logo.png" alt="School Logo" /> -->
-          SCHOOL LOGO
+      <img src="logo.png" alt="School Logo" /> 
+       
         </div>
         <div class="brand-text">
           <h1>CampusPulse Admin Console</h1>
-          <span>School IT & Operations Broadcast Control</span>
+          <span>School IT &amp; Operations Broadcast Control</span>
         </div>
       </div>
       <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -217,7 +562,7 @@
                 <input type="text" id="pairingCodeInput" maxlength="6" placeholder="e.g., 482910" required />
               </div>
               <div class="form-group">
-                <label>Display Name & Location</label>
+                <label>Display Name &amp; Location</label>
                 <input type="text" id="screenNameInput" placeholder="e.g., 2nd Floor Corridor - Girls Wing" required />
               </div>
               <div class="form-group">
@@ -227,7 +572,7 @@
                   <option value="First Floor">First Floor</option>
                   <option value="Second Floor">Second Floor</option>
                   <option value="Third Floor">Third Floor</option>
-                  <option value="Courtyard & Auditorium">Courtyard & Auditorium</option>
+                  <option value="Courtyard & Auditorium">Courtyard &amp; Auditorium</option>
                 </select>
               </div>
               <button type="submit" class="btn btn-primary btn-block">Pair Screen</button>
@@ -244,6 +589,11 @@
         </div>
       </div>
     </main>
+
+    <footer class="footer">
+      <div>&copy; 2026 <strong>CampusPulse</strong> — School Digital Signage &amp; Broadcast System</div>
+      <div>Designed &amp; Developed by <strong>Eng. Maysa Dbsawi</strong></div>
+    </footer>
   </div>
 
   <script type="module">
@@ -267,7 +617,7 @@
 
     function showDashboard() {
       loginSection.style.display = "none";
-      adminDashboard.style.display = "block";
+      adminDashboard.style.display = "flex";
       if (!dashboardInitialized) {
         initAdminConsole();
         dashboardInitialized = true;
@@ -277,7 +627,7 @@
     function showLogin() {
       sessionStorage.removeItem(SESSION_KEY);
       adminDashboard.style.display = "none";
-      loginSection.style.display = "block";
+      loginSection.style.display = "flex";
       loginForm.reset();
       loginError.style.display = "none";
     }
@@ -390,13 +740,13 @@
           div.innerHTML = `
             <div>
               <strong>${data.name}</strong>
-              <div style="font-size: 0.82rem; color: var(--muted);">${data.floor}</div>
+              <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">${data.floor}</div>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
               <span class="badge ${isOnline ? 'badge-online' : 'badge-offline'}">
                 ${isOnline ? 'Online' : 'Offline'}
               </span>
-              <button class="btn btn-outline" style="padding:4px 10px; font-size:0.8rem;" onclick="removeScreen('${docSnap.id}')">Unpair</button>
+              <button class="btn btn-outline" style="padding:5px 11px; font-size:0.8rem;" onclick="removeScreen('${docSnap.id}')">Unpair</button>
             </div>
           `;
           screensListEl.appendChild(div);
